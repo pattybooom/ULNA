@@ -968,7 +968,7 @@ class TeachTrajectory:
         return self.segment(i,(t-self.knots[i])/(self.knots[i+1]-self.knots[i]))
 
 
-def follow_line(links, settings, trajectory, speed, stop, publish):
+def follow_line(links, settings, trajectory, speed, stop, publish, *, ignore_tracking_error=False):
     """Stream a look-ahead trajectory without stopping at intermediate poses."""
     pose=trajectory.poses[0].copy()
     if links is None:
@@ -1010,7 +1010,7 @@ def follow_line(links, settings, trajectory, speed, stop, publish):
                 elapsed=min(trajectory.duration,elapsed+min(.12,now-prior))
             prior=now
             expected=trajectory.sample(elapsed)
-            if np.max(np.abs(pose-expected))>7:
+            if not ignore_tracking_error and np.max(np.abs(pose-expected))>7:
                 raise RangeError('Line tracking error exceeded 7°. Motion held.')
             if trajectory.normal is not None and np.linalg.norm(tool_normal(pose)-trajectory.normal)>2*math.sin(math.radians(5)):
                 raise RangeError('Face alignment error exceeded 10°. Motion held.')
@@ -1238,6 +1238,7 @@ class Panel:
         self.line_axis = tk.StringVar(value=LINE_AXES[0])
         self.line_length = tk.StringVar(value='20')
         self.line_repeat = tk.BooleanVar(value=False)
+        self.ignore_line_tracking_error = tk.BooleanVar(value=False)
         self.line_mode = tk.StringVar(value='Centre')
         self.line_path = None
         self.line_normal = None
@@ -1397,6 +1398,9 @@ class Panel:
         self.button(row,'Use tool as start',self.line_from_tool)
         self.button(row,'Plot line',self.plot_line)
         self.run_line_button=self.button(row,'Run line',self.run_line,style='Accent.TButton')
+        ignore_tracking=ttk.Checkbutton(line,text='Ignore 7° line tracking error',variable=self.ignore_line_tracking_error)
+        ignore_tracking.pack(anchor='w',pady=(3,0))
+        self.locked.append(ignore_tracking)
         ttk.Label(line,text='Start = XYZ above (or click the slice). Signed length sets direction.',wraplength=455,style='Muted.TLabel').pack(anchor='w',pady=(4,0))
         viewport=ttk.Frame(outer)
         tools=ttk.Frame(outer)
@@ -1798,7 +1802,7 @@ class Panel:
         self.line_map_points=()
         self.line_map_revision+=1
 
-    def motion(self, make_targets, indices, repeating=False, line=False, normal=None, completion=None, trajectory_name='Line',trajectory_factory=None):
+    def motion(self, make_targets, indices, repeating=False, line=False, normal=None, completion=None, trajectory_name='Line',trajectory_factory=None,*,ignore_tracking_error=False):
         if self.job is not None:
             self.status.set('Stop the current movement before starting another.')
             return
@@ -1848,9 +1852,11 @@ class Panel:
                 except RangeError as exc:
                     raise RangeError(f'Approaching {trajectory_name.lower()} start: {exc}') from exc
                 while not stop.is_set():
-                    pose=follow_line(bus,calibration,forward,line_speed,stop,self.feedback.put)
+                    pose=follow_line(bus,calibration,forward,line_speed,stop,self.feedback.put,
+                                     ignore_tracking_error=ignore_tracking_error)
                     if not repeating or stop.is_set():break
-                    pose=follow_line(bus,calibration,reverse,line_speed,stop,self.feedback.put)
+                    pose=follow_line(bus,calibration,reverse,line_speed,stop,self.feedback.put,
+                                     ignore_tracking_error=ignore_tracking_error)
                 return pose
             while not stop.is_set():
                 for target in run_targets:
@@ -1925,9 +1931,16 @@ class Panel:
         path=self.line_path.copy()
         normal=None if self.line_normal is None else self.line_normal.copy()
         repeating=self.line_repeat.get()
+        ignore_tracking_error=self.ignore_line_tracking_error.get()
+        if self.bus and self.armed and self.job is None and ignore_tracking_error and not messagebox.askokcancel(
+            'Run without line tracking check?',
+            'The arm will not stop just because it falls more than 7° behind the planned line. '
+            'Clear the workspace and keep Stop and hold within reach.',
+        ):return
         def make_targets(start,settings):
             return plan_line(path,start,[(c.low,c.high) for c in settings],normal)
-        self.motion(make_targets,range(4),repeating=repeating,line=True,normal=normal)
+        self.motion(make_targets,range(4),repeating=repeating,line=True,normal=normal,
+                    ignore_tracking_error=ignore_tracking_error)
 
     def set_teach_record(self,record,name='New recording'):
         samples=validate_teach(record)
