@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "joints": [
+    {
+      "zero": 956,
+      "low": -90.0,
+      "high": 90.0,
+      "reversed": true
+    },
+    {
+      "zero": 2106,
+      "low": -60.0,
+      "high": 60.0,
+      "reversed": false
+    },
+    {
+      "zero": 2388,
+      "low": -60.0,
+      "high": 111.884765625,
+      "reversed": true
+    },
+    {
+      "zero": 1594,
+      "low": -60.0,
+      "high": 60.0,
+      "reversed": false
+    }
+  ]
+}

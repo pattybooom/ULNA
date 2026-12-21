@@ -1,0 +1,49 @@
+{
+  "motors": [
+    {
+      "servo_id": 1,
+      "zero": 2048,
+      "direction": 1,
+      "ticks_per_turn": 4096,
+      "minimum": 0,
+      "maximum": 4095,
+      "verified": false
+    },
+    {
+      "servo_id": 2,
+      "zero": 2048,
+      "direction": 1,
+      "ticks_per_turn": 4096,
+      "minimum": 0,
+      "maximum": 4095,
+      "verified": false
+    },
+    {
+      "servo_id": 3,
+      "zero": 2048,
+      "direction": 1,
+      "ticks_per_turn": 4096,
+      "minimum": 0,
+      "maximum": 4095,
+      "verified": false
+    },
+    {
+      "servo_id": 4,
+      "zero": 2048,
+      "direction": 1,
+      "ticks_per_turn": 4096,
+      "minimum": 0,
+      "maximum": 4095,
+      "verified": false
+    },
+    {
+      "servo_id": 5,
+      "zero": 2048,
+      "direction": 1,
+      "ticks_per_turn": 4096,
+      "minimum": 0,
+      "maximum": 4095,
+      "verified": false
+    }
+  ]
+}
